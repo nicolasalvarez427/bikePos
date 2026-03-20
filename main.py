@@ -46,7 +46,7 @@ def menu():
             except ValueError:
                 print("\n[!] Error: Por favor, ingrese un número válido.")
 
-        # OPCIÓN 3: PROCESAR VENTA O SERVICIO
+       # OPCIÓN 3: PROCESAR VENTA O SERVICIO
         elif opcion == "3":
             try:
                 print("\n--- INICIAR TRANSACCIÓN ---")
@@ -56,9 +56,18 @@ def menu():
                 if item:
                     # Lógica para Productos
                     if isinstance(item, Producto):
-                        cantidad = int(input(f"¿Cuántas unidades de '{item.nombre}'?: "))
+                        print(f"\n▶ Producto: {item.nombre}")
+                        print(f"▶ Precio Unitario: ${item.precio}")
+                        cantidad = int(input("¿Cuántas unidades desea llevar?: "))
+                        
                         if item.reducir_stock(cantidad):
                             total = item.precio * cantidad
+                            mi_tienda.actualizar_stock_db(item.id, item.stock)
+                            
+                            # Registramos la venta en la colección
+                            detalle = f"{cantidad}x {item.nombre}"
+                            mi_tienda.registrar_venta(detalle, total)
+                            
                             print(f"\n✅ VENTA REALIZADA")
                             print(f"Total a cobrar: ${total}")
                             print(f"Quedan {item.stock} unidades en bodega.")
@@ -67,11 +76,17 @@ def menu():
 
                     # Lógica para Servicios
                     elif isinstance(item, Servicio):
-                        print(f"Servicio seleccionado: {item.nombre}")
-                        bici = input("Modelo/Color de la bicicleta: ")
+                        print(f"\n▶ Servicio: {item.nombre}")
+                        print(f"▶ Valor: ${item.precio}")
+                        bici = input("Modelo/Color de la bicicleta del cliente: ")
+                        
+                        # Registramos el servicio en la colección
+                        detalle = f"Servicio: {item.nombre} ({bici})"
+                        mi_tienda.registrar_venta(detalle, item.precio)
+                        
                         print(f"\n✅ SERVICIO AGENDADO")
                         print(f"Bicicleta: {bici}")
-                        print(f"Valor: ${item.precio} | Estado: {item.estado}")
+                        print(f"Total a cobrar: ${item.precio} | Estado: {item.estado}")
                 else:
                     print("\n[!] Error: El ID ingresado no existe.")
             except ValueError:
