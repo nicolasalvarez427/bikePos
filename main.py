@@ -1,33 +1,39 @@
+import os
 from modelos import Producto, Servicio
 from inventario import Inventario
 
+def limpiar_pantalla():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def pausar():
+    input("\nPresione ENTER para continuar...")
+
 def menu():
-    # 1. Inicializamos el sistema y cargamos datos
+    # Inicializamos la tienda
     mi_tienda = Inventario()
     
-    # Si ya implementaste la persistencia, puedes descomentar la siguiente línea:
-    # mi_tienda.cargar_datos()
-    
-    # Datos de prueba iniciales
+    # Datos de prueba (viajarán a MongoDB si no existen)
     mi_tienda.agregar_item(Producto(1, "MTB Trek Marlin", 550000, 5, "Bicicletas"))
     mi_tienda.agregar_item(Producto(2, "Casco Oxford", 35000, 10, "Accesorios"))
     mi_tienda.agregar_item(Servicio(3, "Mantención Básica", 25000, "1 hora"))
 
     while True:
-        # Diseño visual del menú en la terminal
-        print("\n" + "=".center(45, "="))
-        print(" POS BIKE-SHOP LAUTARO ".center(45, " "))
-        print("=".center(45, "="))
+        limpiar_pantalla()
+        print("=============================================")
+        print("            POS BIKE-SHOP LAUTARO")
+        print("=============================================")
         print("1. Ver Catálogo Completo")
         print("2. Buscar Producto/Servicio")
         print("3. Realizar Venta / Agendar Mantención")
-        print("4. Salir")
-        
+        print("4. Ver Cierre de Caja")
+        print("5. Salir")
+
         opcion = input("\nSeleccione una opción: ")
 
         # OPCIÓN 1: MOSTRAR TODO
         if opcion == "1":
             mi_tienda.mostrar_todo()
+            pausar()
 
         # OPCIÓN 2: BÚSQUEDA DETALLADA
         elif opcion == "2":
@@ -45,8 +51,9 @@ def menu():
                     print("\n[!] Error: ID no encontrado.")
             except ValueError:
                 print("\n[!] Error: Por favor, ingrese un número válido.")
+            pausar()
 
-       # OPCIÓN 3: PROCESAR VENTA O SERVICIO
+        # OPCIÓN 3: PROCESAR VENTA O SERVICIO
         elif opcion == "3":
             try:
                 print("\n--- INICIAR TRANSACCIÓN ---")
@@ -60,11 +67,13 @@ def menu():
                         print(f"▶ Precio Unitario: ${item.precio}")
                         cantidad = int(input("¿Cuántas unidades desea llevar?: "))
                         
-                        if item.reducir_stock(cantidad):
+                        # NUEVA VALIDACIÓN: Evitar números negativos o ceros
+                        if cantidad <= 0:
+                            print("\n❌ ERROR: La cantidad debe ser mayor a 0.")
+                        elif item.reducir_stock(cantidad):
                             total = item.precio * cantidad
                             mi_tienda.actualizar_stock_db(item.id, item.stock)
                             
-                            # Registramos la venta en la colección
                             detalle = f"{cantidad}x {item.nombre}"
                             mi_tienda.registrar_venta(detalle, total)
                             
@@ -80,7 +89,6 @@ def menu():
                         print(f"▶ Valor: ${item.precio}")
                         bici = input("Modelo/Color de la bicicleta del cliente: ")
                         
-                        # Registramos el servicio en la colección
                         detalle = f"Servicio: {item.nombre} ({bici})"
                         mi_tienda.registrar_venta(detalle, item.precio)
                         
@@ -91,15 +99,21 @@ def menu():
                     print("\n[!] Error: El ID ingresado no existe.")
             except ValueError:
                 print("\n[!] Error: Entrada no válida.")
+            pausar()
 
-        # OPCIÓN 4: SALIDA
+        # OPCIÓN 4: CIERRE DE CAJA
         elif opcion == "4":
-            # Aquí podrías llamar a mi_tienda.guardar_datos() antes de salir
-            print("\nCerrando sistema... ¡Ten una excelente jornada en Lautaro!")
+            mi_tienda.mostrar_cierre_caja()
+            pausar()
+
+        # OPCIÓN 5: SALIDA
+        elif opcion == "5":
+            print("\nCerrando sistema... ¡Ten un excelente dia!")
             break
 
         else:
             print("\n[!] Opción no válida, intente de nuevo.")
+            pausar()
 
 if __name__ == "__main__":
     menu()
