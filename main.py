@@ -9,13 +9,7 @@ def pausar():
     input("\nPresione ENTER para continuar...")
 
 def menu():
-    # Inicializamos la tienda
     mi_tienda = Inventario()
-    
-    # Datos de prueba (viajarán a MongoDB si no existen)
-    mi_tienda.agregar_item(Producto(1, "MTB Trek Marlin", 550000, 5, "Bicicletas"))
-    mi_tienda.agregar_item(Producto(2, "Casco Oxford", 35000, 10, "Accesorios"))
-    mi_tienda.agregar_item(Servicio(3, "Mantención Básica", 25000, "1 hora"))
 
     while True:
         limpiar_pantalla()
@@ -26,7 +20,8 @@ def menu():
         print("2. Buscar Producto/Servicio")
         print("3. Realizar Venta / Agendar Mantención")
         print("4. Ver Cierre de Caja")
-        print("5. Salir")
+        print("5. Administrar Inventario")
+        print("6. Salir")
 
         opcion = input("\nSeleccione una opción: ")
 
@@ -61,13 +56,10 @@ def menu():
                 item = mi_tienda.buscar_por_id(id_buscado)
 
                 if item:
-                    # Lógica para Productos
                     if isinstance(item, Producto):
-                        print(f"\n▶ Producto: {item.nombre}")
-                        print(f"▶ Precio Unitario: ${item.precio}")
+                        print(f"\n▶ Producto: {item.nombre} | Precio: ${item.precio}")
                         cantidad = int(input("¿Cuántas unidades desea llevar?: "))
                         
-                        # NUEVA VALIDACIÓN: Evitar números negativos o ceros
                         if cantidad <= 0:
                             print("\n❌ ERROR: La cantidad debe ser mayor a 0.")
                         elif item.reducir_stock(cantidad):
@@ -77,24 +69,18 @@ def menu():
                             detalle = f"{cantidad}x {item.nombre}"
                             mi_tienda.registrar_venta(detalle, total)
                             
-                            print(f"\n✅ VENTA REALIZADA")
-                            print(f"Total a cobrar: ${total}")
-                            print(f"Quedan {item.stock} unidades en bodega.")
+                            print(f"\n✅ VENTA REALIZADA | Total: ${total} | Quedan: {item.stock}")
                         else:
                             print(f"\n❌ ERROR: Stock insuficiente (Disponible: {item.stock})")
 
-                    # Lógica para Servicios
                     elif isinstance(item, Servicio):
-                        print(f"\n▶ Servicio: {item.nombre}")
-                        print(f"▶ Valor: ${item.precio}")
+                        print(f"\n▶ Servicio: {item.nombre} | Valor: ${item.precio}")
                         bici = input("Modelo/Color de la bicicleta del cliente: ")
                         
                         detalle = f"Servicio: {item.nombre} ({bici})"
                         mi_tienda.registrar_venta(detalle, item.precio)
                         
-                        print(f"\n✅ SERVICIO AGENDADO")
-                        print(f"Bicicleta: {bici}")
-                        print(f"Total a cobrar: ${item.precio} | Estado: {item.estado}")
+                        print(f"\n✅ SERVICIO AGENDADO | Bicicleta: {bici} | Total: ${item.precio}")
                 else:
                     print("\n[!] Error: El ID ingresado no existe.")
             except ValueError:
@@ -106,9 +92,80 @@ def menu():
             mi_tienda.mostrar_cierre_caja()
             pausar()
 
-        # OPCIÓN 5: SALIDA
+        # OPCIÓN 5: ADMINISTRAR INVENTARIO
         elif opcion == "5":
-            print("\nCerrando sistema... ¡Ten un excelente dia!")
+            limpiar_pantalla()
+            print("--- ADMINISTRACIÓN DE INVENTARIO ---")
+            print("1. Agregar nuevo ítem")
+            print("2. Modificar precio/stock")
+            print("3. Eliminar ítem")
+            sub_op = input("\nSeleccione una opción: ")
+
+            try:
+                if sub_op == "1":
+                    tipo = input("¿Es Producto (P) o Servicio (S)?: ").strip().upper()
+                    
+                    if tipo not in ["P", "S"]:
+                        print("\n❌ Error: Opción no válida. Debe ingresar P o S.")
+                    else:
+                        # ¡MAGIA AUTOMÁTICA! El sistema calcula el ID solo
+                        id_nuevo = mi_tienda.obtener_siguiente_id()
+                        
+                        nombre = input("Nombre: ").strip()
+                        
+                        if not nombre:
+                            print("\n❌ Error: El nombre del ítem no puede quedar vacío.")
+                        else:
+                            precio = int(input("Precio: "))
+                            
+                            if precio < 0:
+                                print("\n❌ Error: El precio no puede ser un número negativo.")
+                            else:
+                                if tipo == "P":
+                                    stock = int(input("Stock inicial: "))
+                                    
+                                    if stock < 0:
+                                        print("\n❌ Error: El stock inicial no puede ser negativo.")
+                                    else:
+                                        categoria = input("Categoría: ").strip()
+                                        mi_tienda.agregar_item(Producto(id_nuevo, nombre, precio, stock, categoria))
+                                        print(f"\n✅ Producto agregado exitosamente. (ID Asignado: {id_nuevo})")
+                                
+                                elif tipo == "S":
+                                    duracion = input("Duración estimada (ej. '1 hora'): ").strip()
+                                    mi_tienda.agregar_item(Servicio(id_nuevo, nombre, precio, duracion))
+                                    print(f"\n✅ Servicio agregado exitosamente. (ID Asignado: {id_nuevo})")
+                
+                elif sub_op == "2":
+                    id_mod = int(input("ID del ítem a modificar: "))
+                    if mi_tienda.buscar_por_id(id_mod):
+                        n_precio = int(input("Nuevo precio: "))
+                        n_stock = int(input("Nuevo stock (si es servicio, ingrese 0): "))
+                        
+                        if n_precio < 0 or n_stock < 0:
+                            print("\n❌ Error: Los valores de precio y stock no pueden ser negativos.")
+                        else:
+                            mi_tienda.modificar_precio_stock(id_mod, n_precio, n_stock)
+                            print("\n✅ Ítem actualizado correctamente.")
+                    else:
+                        print("\n❌ Ítem no encontrado en el sistema.")
+
+                elif sub_op == "3":
+                    id_elim = int(input("ID del ítem a eliminar: "))
+                    if mi_tienda.eliminar_item(id_elim):
+                        print("\n✅ Ítem eliminado del sistema.")
+                    else:
+                        print("\n❌ No se encontró ningún ítem con ese ID.")
+                else:
+                    print("\n[!] Opción no válida.")
+            
+            except ValueError:
+                print("\n[!] Error: Asegúrese de ingresar solo números donde se pide (ID, Precio, Stock).")
+            pausar()
+
+        # OPCIÓN 6: SALIDA
+        elif opcion == "6":
+            print("\nCerrando sistema... ¡Buen descanso!")
             break
 
         else:

@@ -46,7 +46,7 @@ class Inventario:
         return None
 
     def mostrar_todo(self):
-        print("\n" + "--- CATÁLOGO EN LA NUBE ---".center(45))
+        print("\n" + "--- CATÁLOGO DE LA TIENDA ---".center(45))
         documentos = self.coleccion.find()
         
         for doc in documentos:
@@ -84,3 +84,23 @@ class Inventario:
         print("-" * 45)
         print(f"TOTAL RECAUDADO: ${total_dia}")
         print("-" * 45)
+
+    def modificar_precio_stock(self, id_item, nuevo_precio, nuevo_stock):
+        # Actualiza el precio y el stock en MongoDB
+        resultado = self.coleccion.update_one(
+            {"id": id_item},
+            {"$set": {"precio": nuevo_precio, "stock": nuevo_stock}}
+        )
+        return resultado.modified_count > 0
+
+    def eliminar_item(self, id_item):
+        # Borra el documento completo de la base de datos
+        resultado = self.coleccion.delete_one({"id": id_item})
+        return resultado.deleted_count > 0  
+    
+    def obtener_siguiente_id(self):
+        # Busca el ítem con el ID más alto en la base de datos
+        ultimo = self.coleccion.find_one(sort=[("id", -1)])
+        if ultimo and "id" in ultimo:
+            return ultimo["id"] + 1
+        return 1  
